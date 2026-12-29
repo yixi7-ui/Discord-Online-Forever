@@ -1,14 +1,19 @@
 {
-  "name": "discord-online-forever-main",
+  "name": "discord-online-forever",
   "version": "1.0.0",
-  "description": "Keep ypou Discord profile online forever",
+  "description": "Keeps a Discord bot online",
   "main": "index.js",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "check": "node --check index.js"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "eris": "^0.17.2"
+    "eris": "^0.18.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
