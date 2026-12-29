@@ -57,3 +57,20 @@ Title, description and footer can total at most 6000 characters.
 ### Permissions
 
 In the destination channel you need View Channel, Send Messages, Embed Links and Manage Messages. The bot needs View Channel, Send Messages and Embed Links. Mentions such as `@everyone` never ping.
+
+## /say slash command
+
+Sends a plain-text message to a text or announcement channel as the bot. It needs the same bot account setup as `/embed`, and is registered automatically at startup.
+
+| Option | Required | Description |
+| --- | --- | --- |
+| `channel` | yes | Destination channel |
+| `message` | yes | Text to send, up to 2000 characters |
+
+Type `\n` for a new line (`\\n` sends a literal `\n`). Line breaks already in the text are kept.
+
+```
+/say channel:#general message:Server restarts at 20:00 UTC.\nSave your work.
+```
+
+In the destination channel you need View Channel, Send Messages and Manage Messages. The bot needs View Channel and Send Messages. `@everyone`, `@here` and role mentions never ping; mentions of individual users do. The confirmation or error is visible only to you.
