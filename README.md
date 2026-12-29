@@ -67,10 +67,6 @@ Sends a plain-text message to a text or announcement channel as the bot. It need
 | `channel` | yes | Destination channel |
 | `message` | yes | Text to send, up to 2000 characters |
 
-### Test server
-
-Set the `DISCORD_GUILD_ID` variable to a server ID (turn on Developer Mode, right-click the server, **Copy Server ID**) to register `/say` in that server only. The bot then removes the global `/say`, so other servers do not have it until you unset the variable. `/embed` and other commands are not affected. After unsetting it, the test server can list `/say` twice until you delete its copy.
-
 Type `\n` for a new line (`\\n` sends a literal `\n`). Line breaks already in the text are kept.
 
 ```
@@ -78,3 +74,7 @@ Type `\n` for a new line (`\\n` sends a literal `\n`). Line breaks already in th
 ```
 
 In the destination channel you need View Channel, Send Messages and Manage Messages. The bot needs View Channel and Send Messages. `@everyone`, `@here` and role mentions never ping; mentions of individual users do. The confirmation or error is visible only to you.
+
+### Test server
+
+Set the `DISCORD_GUILD_ID` variable to a server ID (turn on Developer Mode, right-click the server, **Copy Server ID**) to register `/say` in that server only. The bot then removes the global `/say`, so other servers do not have it until you unset the variable. `/embed` and other commands are not affected. After unsetting it, the test server can list `/say` twice until you delete its copy.
