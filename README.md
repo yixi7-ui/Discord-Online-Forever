@@ -27,7 +27,7 @@ Slash commands need a **bot account**. A personal account token (step 3 above) d
    `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=19456`
 3. In Railway, set the service variable `token` to the bot token. Never commit it.
 
-The command is registered automatically at startup; the log shows `Registered the /embed slash command.`
+The command is registered automatically at startup; see [Command registration](#command-registration).
 
 ### Options
 
@@ -75,6 +75,6 @@ Type `\n` for a new line (`\\n` sends a literal `\n`). Line breaks already in th
 
 In the destination channel you need View Channel, Send Messages and Manage Messages. The bot needs View Channel and Send Messages. `@everyone`, `@here` and role mentions never ping; mentions of individual users do. The confirmation or error is visible only to you.
 
-### Test server
+## Command registration
 
-Set the `DISCORD_GUILD_ID` variable to a server ID (turn on Developer Mode, right-click the server, **Copy Server ID**) to register `/say` in that server only. The bot then removes the global `/say`, so other servers do not have it until you unset the variable. `/embed` and other commands are not affected. After unsetting it, the test server can list `/say` twice until you delete its copy.
+`/embed` and `/say` are global commands, so they appear in every server the bot is invited to with the link above. At startup the bot registers only commands that are new or changed, and removes server-only copies of them. Other registered commands are left alone.

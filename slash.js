@@ -81,61 +81,88 @@ async function handleInteraction(bot, interaction, { command, run, failureMessag
   }
 }
 
-// Returns DISCORD_GUILD_ID if it is set and looks like a server ID.
-function testGuildID() {
-  const value = (process.env.DISCORD_GUILD_ID || "").trim();
-  if (value && !/^\d{17,20}$/.test(value)) {
-    // The value is not logged, in case a secret was pasted into the wrong variable.
-    console.error("Ignoring DISCORD_GUILD_ID: it must be a server ID of 17 to 20 digits.");
-    return "";
-  }
-  return value;
+// The parts of a command that we set, in one shape for both our definition and
+// Discord's copy. Discord leaves out false and empty fields.
+function comparable(command) {
+  const option = (o) => [o.type, o.name, o.description, Boolean(o.required),
+    o.channel_types || [], o.min_length ?? null, o.max_length ?? null];
+  return JSON.stringify([command.description, command.default_member_permissions ?? null,
+    (command.options || []).map(option)]);
 }
 
-// Removes the all-servers copy of one command, so the test server does not list it twice.
-async function removeGlobalCommand(bot, name) {
+function isUnchanged(command, existing) {
+  return comparable(command) === comparable(existing) &&
+    (existing.dm_permission === undefined || existing.dm_permission === command.dm_permission);
+}
+
+const isSlashCommand = (name) => (c) => c.name === name && (c.type || 1) === 1;
+
+// Creates or updates the global commands that differ from what Discord has.
+// Other registered commands are left alone. Returns the names now registered.
+async function registerGlobally(bot, commands) {
+  let existing = [];
   try {
-    const existing = (await bot.getCommands()).find((c) => c.name === name && (c.type || 1) === 1);
-    if (!existing) return;
-    await bot.deleteCommand(existing.id);
-    console.log(`Removed the global /${name} command; it is now only in the test server.`);
+    existing = await bot.getCommands();
   } catch (err) {
-    console.error(`Could not remove the global /${name} command:`, describeError(err));
+    console.error("Could not list the registered commands, so registering all of them:", describeError(err));
   }
-}
 
-// Creates or updates only this command; other registered commands are left alone.
-async function register(bot, { command, useTestGuild }) {
-  const { name } = command;
-  const guildID = useTestGuild ? testGuildID() : "";
-  try {
-    if (guildID) {
-      const { dm_permission, ...guildCommand } = command;
-      await bot.createGuildCommand(guildID, guildCommand);
-      console.log(`Registered the /${name} slash command in server ${guildID}.`);
-      await removeGlobalCommand(bot, name);
-    } else {
-      await bot.createCommand({ ...command });
-      console.log(`Registered the /${name} slash command.`);
+  const registered = [];
+  for (const command of commands) {
+    const { name } = command;
+    const current = existing.find(isSlashCommand(name));
+    if (current && isUnchanged(command, current)) {
+      console.log(`The global /${name} command is already up to date.`);
+      registered.push(name);
+      continue;
     }
-  } catch (err) {
-    console.error(`Could not register /${name}${guildID ? ` in server ${guildID}` : ""}:`, describeError(err));
+    try {
+      await bot.createCommand({ ...command });
+      console.log(`Registered the global /${name} slash command.`);
+      registered.push(name);
+    } catch (err) {
+      console.error(`Could not register /${name}:`, describeError(err));
+    }
+  }
+  return registered;
+}
+
+// A server-only copy of a global command is listed twice in that server, so remove it.
+async function removeServerCopies(bot, names) {
+  for (const guild of bot.guilds.values()) {
+    try {
+      const copies = await bot.getGuildCommands(guild.id);
+      for (const name of names) {
+        const copy = copies.find(isSlashCommand(name));
+        if (!copy) continue;
+        await bot.deleteGuildCommand(guild.id, copy.id);
+        console.log(`Removed the duplicate server-only /${name} command from server ${guild.id}.`);
+      }
+    } catch (err) {
+      console.error(`Could not check server ${guild.id} for duplicate commands:`, describeError(err));
+    }
   }
 }
+
+// The commands waiting to be registered for each bot.
+const pending = new WeakMap();
 
 // Adds a slash command to an existing Eris client without changing how it connects.
-// With useTestGuild, DISCORD_GUILD_ID limits the command to that server.
 function setupCommand(bot, definition) {
-  const { name } = definition.command;
   bot.on("interactionCreate", (interaction) => handleInteraction(bot, interaction, definition));
 
-  bot.once("ready", async () => {
-    if (!bot.user.bot) {
-      console.warn(`/${name} is disabled: \`token\` is not a bot token, and only bot applications can have slash commands.`);
-      return;
-    }
-    await register(bot, definition);
-  });
+  let commands = pending.get(bot);
+  if (!commands) {
+    pending.set(bot, commands = []);
+    bot.once("ready", async () => {
+      if (!bot.user.bot) {
+        console.warn("Slash commands are disabled: `token` is not a bot token, and only bot applications can have them.");
+        return;
+      }
+      await removeServerCopies(bot, await registerGlobally(bot, commands));
+    });
+  }
+  commands.push(definition.command);
 }
 
 module.exports = { STRING, channelOption, UserError, describeError, resolveDestination, setupCommand };

@@ -47,7 +47,6 @@ async function sendMessage(bot, interaction, options) {
 function setupSayCommand(bot) {
   setupCommand(bot, {
     command,
-    useTestGuild: true,
     run: sendMessage,
     failureMessage: "Discord did not accept the message. Check the channel permissions, then try again."
   });
